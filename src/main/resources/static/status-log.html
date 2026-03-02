@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Управление заявками</title>
+    <style>
+        body { font-family: "Poppins", sans-serif; background: #f0f2f5; padding: 20px; }
+        h2 { margin-bottom: 20px; color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        th { background-color: #2e8bff; color: #fff; padding: 12px; }
+        td { padding: 12px; border-bottom: 1px solid #e3e3e3; }
+        button, a.status-log-btn { padding: 5px 10px; margin-right: 5px; border-radius: 6px; text-decoration: none; font-size: 14px; cursor: pointer; }
+        button.save-btn { background-color: #0a6cff; color: #fff; border: none; transition: 0.2s; }
+        button.save-btn:hover { background-color: #0057d8; }
+        button.cancel-btn { background-color: #ccc; border: none; }
+        a.status-log-btn { background: #0a6cff; color: #fff; transition: 0.2s; }
+        a.status-log-btn:hover { background: #0057d8; }
+        #editForm { display: none; background: #fff; padding: 15px; margin-top: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input, select { display: block; margin-bottom: 10px; padding: 5px; width: 250px; }
+    </style>
+</head>
+<body>
+
+<h2>Управление заявками</h2>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Пользователь</th>
+        <th>Тип услуги</th>
+        <th>Статус</th>
+        <th>Дата создания</th>
+        <th>Действия</th>
+        <th>История статусов</th>
+    </tr>
+    </thead>
+    <tbody id="applicationsTable"></tbody>
+</table>
+
+<div id="editForm">
+    <h3>Редактирование заявки</h3>
+    <input type="hidden" id="editApplicationId">
+    <label>Пользователь:</label>
+    <select id="editUser"></select>
+    <label>Тип услуги:</label>
+    <select id="editServiceType"></select>
+    <label>Статус:</label>
+    <select id="editStatus">
+        <option value="NEW">NEW</option>
+        <option value="IN_PROGRESS">IN_PROGRESS</option>
+        <option value="COMPLETED">COMPLETED</option>
+        <option value="REJECTED">REJECTED</option>
+    </select>
+    <button class="save-btn" onclick="saveEdit()">Сохранить</button>
+    <button class="cancel-btn" onclick="closeEditForm()">Отмена</button>
+</div>
+
+<script>
+    const baseUrl = '/api';
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadUsers();
+        loadServiceTypes();
+        loadApplications();
+    });
+
+    let users = [];
+    let serviceTypes = [];
+
+    // ======= Загрузка пользователей и типов услуг =======
+    function loadUsers() {
+        fetch(baseUrl + '/users')
+            .then(r => r.json())
+            .then(data => {
+                users = data;
+                const editUser = document.getElementById('editUser');
+                editUser.innerHTML = '<option value="">--Выберите пользователя--</option>';
+                users.forEach(u => {
+                    let opt = document.createElement('option');
+                    opt.value = u.userId;
+                    opt.textContent = u.fullName;
+                    editUser.appendChild(opt);
+                });
+            });
+    }
+
+    function loadServiceTypes() {
+        fetch(baseUrl + '/service-types')
+            .then(r => r.json())
+            .then(data => {
+                serviceTypes = data;
+                const editType = document.getElementById('editServiceType');
+                editType.innerHTML = '<option value="">--Выберите тип услуги--</option>';
+                serviceTypes.forEach(t => {
+                    let opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    editType.appendChild(opt);
+                });
+            });
+    }
+
+    // ======= Загрузка всех заявок =======
+    function loadApplications() {
+        fetch(baseUrl + '/applications')
+            .then(r => r.json())
+            .then(apps => {
+                const tbody = document.getElementById('applicationsTable');
+                tbody.innerHTML = '';
+                apps.forEach(a => {
+                    tbody.innerHTML += `
+                <tr>
+                    <td>${a.id}</td>
+                    <td>${a.userName || 'Не указан'}</td>
+                    <td>${a.serviceTypeName || 'Не указан'}</td>
+                    <td>${a.status}</td>
+                    <td>${new Date(a.createdAt).toLocaleString()}</td>
+                    <td>
+                        <button onclick="openEdit(${a.id})">✎</button>
+                        <button onclick="deleteApplication(${a.id})">✕</button>
+                    </td>
+                    <td>
+                        <a href="/application/${a.id}/status-log" class="status-log-btn">Посмотреть</a>
+                    </td>
+                </tr>
+                `;
+                });
+            });
+    }
+
+    // ======= Открытие формы редактирования =======
+    function openEdit(id) {
+        fetch(`${baseUrl}/applications/${id}`)
+            .then(r => r.json())
+            .then(a => {
+                document.getElementById('editApplicationId').value = a.id;
+                document.getElementById('editUser').value = a.userId;
+                document.getElementById('editServiceType').value = a.serviceTypeId;
+                document.getElementById('editStatus').value = a.status;
+                document.getElementById('editForm').style.display = 'block';
+            });
+    }
+
+    function closeEditForm() {
+        document.getElementById('editForm').style.display = 'none';
+    }
+
+    // ======= Сохранение изменений =======
+    function saveEdit() {
+        const id = document.getElementById('editApplicationId').value;
+        const userId = document.getElementById('editUser').value;
+        const serviceTypeId = document.getElementById('editServiceType').value;
+        const status = document.getElementById('editStatus').value;
+
+        if (!userId || !serviceTypeId) {
+            alert('Выберите пользователя и тип услуги!');
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.append('userId', userId);
+        params.append('serviceTypeId', serviceTypeId);
+        params.append('status', status);
+
+        fetch(`${baseUrl}/applications/${id}?${params.toString()}`, { method: 'PUT' })
+            .then(r => {
+                if (!r.ok) throw new Error('Ошибка при сохранении');
+                closeEditForm();
+                loadApplications();
+            })
+            .catch(err => alert(err));
+    }
+
+    // ======= Удаление заявки =======
+    function deleteApplication(id) {
+        if (!confirm('Удалить заявку?')) return;
+        fetch(`${baseUrl}/applications/${id}`, { method: 'DELETE' })
+            .then(() => loadApplications());
+    }
+</script>
+
+</body>
+</html>

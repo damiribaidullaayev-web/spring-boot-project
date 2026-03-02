@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>HALYKSERVICE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: linear-gradient(135deg, #1e293b, #020617);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .nav {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .center-nav {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .nav {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .nav button {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .nav button:hover {
+            background: rgba(255,255,255,0.18);
+        }
+
+        /* ===== PROFILE DROPDOWN ===== */
+        .profile {
+            position: relative;
+        }
+
+        .profile-btn {
+            background: #6366f1;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 16px;
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .profile-menu {
+            position: absolute;
+            right: 0;
+            top: 120%;
+            background: white;
+            color: #0f172a;
+            width: 200px;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: 0.3s ease;
+        }
+
+        .profile-menu.show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .profile-menu a {
+            display: block;
+            padding: 12px 16px;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.2s;
+        }
+
+        .profile-menu a:hover {
+            background: #f1f5f9;
+        }
+
+        /* ===== CATEGORIES ===== */
+        .categories {
+            background: white;
+            padding: 24px;
+            margin: 24px auto;
+            max-width: 1200px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .categories h2 {
+            margin-bottom: 16px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .category {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: 0.3s ease;
+            text-align: center;
+        }
+
+        .category .icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .category:hover {
+            transform: translateY(-6px);
+        }
+
+        .category.health:hover {
+            background: linear-gradient(135deg, #fee2e2, #fff);
+        }
+
+        .category.edu:hover {
+            background: linear-gradient(135deg, #e0f2fe, #fff);
+        }
+
+        .category.family:hover {
+            background: linear-gradient(135deg, #ecfeff, #fff);
+        }
+
+        .category.gov:hover {
+            background: linear-gradient(135deg, #ede9fe, #fff);
+        }
+
+        .category.transport:hover {
+            background: linear-gradient(135deg, #fef3c7, #fff);
+        }
+
+        .category.business:hover {
+            background: linear-gradient(135deg, #dcfce7, #fff);
+        }
+
+        .category {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .category:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+        }
+
+        .category span {
+            display: block;
+            margin-top: 8px;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        /* ===== GUIDE ===== */
+        .guide {
+            max-width: 1200px;
+            margin: 0 auto 60px;
+            padding: 0 24px;
+        }
+
+        .guide-card {
+            background: white;
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .step {
+            background: #f1f5f9;
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .step b {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            color: #64748b;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: linear-gradient(135deg, #1e293b, #020617);
+            color: white;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-weight: 600;
+        }
+
+        .nav {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .center-nav {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .nav button {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .profile {
+            position: relative;
+        }
+
+        .profile-btn {
+            background: #6366f1;
+            border: none;
+            border-radius: 999px;
+            padding: 8px 14px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .profile-menu {
+            position: absolute;
+            right: 0;
+            top: 120%;
+            width: 220px;
+            background: white;
+            color: #0f172a;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: 0.25s;
+        }
+
+        .profile-menu.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .profile-menu a {
+            display: block;
+            padding: 10px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .profile-menu a:hover {
+            background: #f1f5f9;
+        }
+
+        .profile-info {
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+        }
+
+        .status-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-dot.waiting { background: #f59e0b; }
+        .status-dot.process { background: #3b82f6; }
+        .status-dot.done { background: #10b981; }
+        .status-dot.reject { background: #ef4444; }
+
+        .logou
+
+            /* ===== HERO SECTION WRAPPER ===== */
+        .hero-section {
+            background: #f1f5f9;       /* светлый фон вокруг секции */
+            padding: 10px 16px 40px 16px; /* сверху меньше, снизу 40px, боковые 16px */
+        }
+
+        /* ===== HERO BLOCK ===== */
+        .hero {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 56px;
+
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 48px;
+
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ===== ГРАДИЕНТ СПРАВА ===== */
+        .hero::after {
+            content: "";
+            position: absolute;
+            top: 20px;                 /* отступ сверху, чтобы не перекрывало хедер */
+            right: -20%;
+            width: 60%;
+            height: 140%;
+
+            background: radial-gradient(
+                    circle at center,
+                    rgba(59,130,246,0.18),
+                    rgba(59,130,246,0) 65%
+            );
+
+            pointer-events: none;
+        }
+
+        /* ===== TEXT ===== */
+        .hero-content {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-content h1 {
+            font-size: 36px;
+            line-height: 1.25;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .hero-content h1 span {
+            color: #1d4ed8;
+        }
+
+        .hero-content p {
+            font-size: 16px;
+            color: #475569;
+            margin-bottom: 24px;
+        }
+
+        /* ===== POINTS ===== */
+        .hero-points {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-points div {
+            background: #f1f5f9;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* ===== IMAGE ===== */
+        .hero-image {
+            display: flex;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-image img {
+            max-height: 360px;
+            width: auto;
+            object-fit: contain;
+            margin-right: 1cm;
+        }
+
+        /* ===== MOBILE ===== */
+        @media (max-width: 900px) {
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .hero-content {
+                text-align: center;
+            }
+            .hero-points {
+                justify-content: center;
+            }
+            .hero-image img {
+                max-height: 240px;
+                margin-right: 0;
+            }
+        }
+
+        .site-footer {
+            background: #1e293b;  /* тёмный синий фон */
+            color: #ffffff;
+            padding: 40px 24px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-section h3,
+        .footer-section h4 {
+            color: #f1f5f9;
+            margin-bottom: 12px;
+        }
+
+        .footer-section a {
+            color: #93c5fd;
+            text-decoration: none;
+        }
+
+        .footer-section a:hover {
+            text-decoration: underline;
+        }
+
+        .footer-section ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .footer-section ul li {
+            margin-bottom: 6px;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+
+        /* ===== MOBILE ===== */
+        @media (max-width: 900px) {
+            .footer-content {
+                flex-direction: column;
+                gap: 24px;
+                text-align: center;
+            }
+        }
+
+        .category-grid a.category {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 10px;
+            padding: 20px;
+            background: #f9f9f9;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .category-grid a.category:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+
+
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">HALYK_SERIVCE</div>
+
+    <div class="nav center-nav">
+        <button onclick="location.href='waiting_applications.html'">Мои заявки</button>
+        <button onclick="location.href='profile.html'">Мои данные</button>
+        <button onclick="scrollToGuide()">Как подать заявку</button>
+    </div>
+
+    <div class="nav">
+        <div class="profile">
+            <button class="profile-btn" id="profileBtn">
+                <span id="profileName">Профиль</span>
+            </button>
+
+            <div class="profile-menu" id="profileMenu">
+                <div class="profile-card">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-welcome">
+                        Здравствуйте, <b id="welcomeName">Пользователь</b>
+                    </div>
+                    <div class="status-line">
+                        <span class="status-dot waiting" id="statusDot"></span>
+                        <span id="statusText">Активных заявок нет</span>
+                    </div>
+                </div>
+
+                <div class="profile-links">
+                    <a href="profile.html">Мой профиль</a>
+                    <a href="waiting_applications.html">Мои заявки</a>
+                    <a href="help.html">Помощь</a>
+                    <a href="#" onclick="logout()" style="color:#ef4444">Выйти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+
+<section class="hero">
+    <div class="hero-content">
+        <h1>
+            Быть гражданином Казахстана —<br>
+            <span>значит быть частью будущего</span>
+        </h1>
+
+        <p>
+            Государственные услуги — это не просто документы и заявления.<br>
+            Это забота о людях, прозрачность и уважение к каждому гражданину.
+        </p>
+
+        <div class="hero-points">
+            <div>• Доступность</div>
+            <div>• Надёжность</div>
+        </div>
+    </div>
+
+    <div class="hero-image">
+        <!-- СЮДА ПОТОМ ВСТАВИШЬ ФЛАГ -->
+        <img src="https://olympic.kz/images/1720598197.jpg" alt="Флаг Казахстана">
+    </div>
+</section>
+
+<section class="categories">
+    <h2>Категории заявок</h2>
+
+    <div class="category-grid">
+        <a href="ems.html" class="category health">
+            <div class="icon">💊</div>
+            <b>Здравоохранение</b>
+            <span>Поликлиники, аптеки, запись к врачу</span>
+        </a>
+        <a href="learn.html" class="category edu">
+            <div class="icon">🎓</div>
+            <b>Образование</b>
+            <span>Школы, вузы, справки</span>
+        </a>
+        <a href="family.html" class="category family">
+            <div class="icon">👨‍👩‍👧</div>
+            <b>Семья</b>
+            <span>Пособия, льготы, дети</span>
+        </a>
+        <a href="gov.html" class="category gov">
+            <div class="icon">📄</div>
+            <b>Госуслуги</b>
+            <span>Документы, справки</span>
+        </a>
+        <a href="car.html" class="category transport">
+            <div class="icon">🚗</div>
+            <b>Транспорт</b>
+            <span>Авто, штрафы, права</span>
+        </a>
+    </div>
+</section>
+
+
+<section class="guide" id="guide">
+    <div class="guide-card">
+        <h2>Как подать заявку</h2>
+        <p>Этот портал создан, чтобы упростить получение услуг. Следуйте простым шагам ниже.</p>
+
+        <div class="steps">
+            <div class="step">
+                <b>1. Выберите категорию</b>
+                Определите, к какой сфере относится ваша заявка.
+            </div>
+            <div class="step">
+                <b>2. Ознакомьтесь с условиями</b>
+                Прочитайте требования и подготовьте данные.
+            </div>
+            <div class="step">
+                <b>3. Заполните форму</b>
+                Укажите необходимые сведения и отправьте заявку.
+            </div>
+            <div class="step">
+                <b>4. Отслеживайте статус</b>
+                Все этапы будут отображаться в разделе «Мои заявки».
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="site-footer">
+    <div class="footer-content">
+        <div class="footer-section">
+            <h3>Единый портал государственных услуг</h3>
+            <p>Официальный ресурс для получения госуслуг онлайн в Казахстане.</p>
+        </div>
+
+        <div class="footer-section">
+            <h4>Полезные ссылки</h4>
+            <ul>
+                <li><a href="https://egov.kz" target="_blank">eGov.kz — портал услуг</a></li>
+                <li><a href="https://service.egov.kz" target="_blank">Сервисы госуслуг</a></li>
+                <li><a href="https://government.kz" target="_blank">Правительство РК</a></li>
+                <li><a href="https://adilet.zan.kz" target="_blank">Законодательство</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-section">
+            <h4>Контакты</h4>
+            <p>Горячая линия: <strong>+7 (7172) 74‑74‑74</strong></p>
+            <p>Email: <strong>support@egov.kz</strong></p>
+            <p>Адрес: г. Нур‑Султан, пр. Республики 8</p>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <p>© 2025 Правительство Республики Казахстан. Все права защищены.</p>
+    </div>
+</footer>
+
+
+
+<script>
+    const baseUrl = '/api';
+
+    document.addEventListener("DOMContentLoaded", () => {
+        initProfileDropdown();
+        initUserInfo();
+        loadHeaderStatus();
+    });
+
+    /* ================= DROPDOWN ================= */
+    function initProfileDropdown() {
+        const profileBtn = document.getElementById("profileBtn");
+        const profileMenu = document.getElementById("profileMenu");
+
+        if (!profileBtn || !profileMenu) return;
+
+        profileBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            profileMenu.classList.toggle("show");
+        });
+
+        document.addEventListener("click", () => {
+            profileMenu.classList.remove("show");
+        });
+    }
+
+    /* ================= USER ================= */
+    function initUserInfo() {
+        const fullName = localStorage.getItem("fullName") || "Пользователь";
+
+        const profileName = document.getElementById("profileName");
+        const welcomeName = document.getElementById("welcomeName");
+
+        if (profileName) profileName.innerText = fullName;
+        if (welcomeName) welcomeName.innerText = fullName;
+    }
+
+    /* ================= HEADER STATUS ================= */
+    function loadHeaderStatus() {
+        const statusText = document.getElementById("statusText");
+        const statusDot = document.getElementById("statusDot");
+
+        if (!statusText || !statusDot) return;
+
+        // дефолт
+        setStatusUI(null);
+
+        fetch(`${baseUrl}/applications`)
+            .then(res => {
+                if (!res.ok) throw new Error("Ошибка загрузки заявок");
+                return res.json();
+            })
+            .then(apps => {
+                if (!Array.isArray(apps) || apps.length === 0) {
+                    setStatusUI(null);
+                    return;
+                }
+
+                // ищем активную заявку
+                const active = apps.find(a =>
+                    a.status === 'NEW' || a.status === 'IN_PROGRESS'
+                );
+
+                if (active) {
+                    setStatusUI(active.status);
+                } else {
+                    // если активных нет — берем последнюю
+                    setStatusUI(apps[0].status);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                setStatusUI(null);
+            });
+    }
+
+    /* ================= STATUS UI ================= */
+    function setStatusUI(status) {
+        const statusText = document.getElementById("statusText");
+        const statusDot = document.getElementById("statusDot");
+
+        if (!statusText || !statusDot) return;
+
+        statusDot.className = "status-dot";
+
+        switch (status) {
+            case 'NEW':
+                statusText.innerText = "Новая заявка";
+                statusDot.classList.add("waiting");
+                break;
+            case 'IN_PROGRESS':
+                statusText.innerText = "В обработке";
+                statusDot.classList.add("process");
+                break;
+            case 'COMPLETED':
+                statusText.innerText = "Завершено";
+                statusDot.classList.add("done");
+                break;
+            case 'REJECTED':
+                statusText.innerText = "Отклонено";
+                statusDot.classList.add("reject");
+                break;
+            default:
+                statusText.innerText = "Активных заявок нет";
+                statusDot.classList.add("waiting");
+        }
+    }
+
+    /* ================= UTILS ================= */
+    function logout() {
+        localStorage.clear();
+        location.href = "index.html";
+    }
+
+    function scrollToGuide() {
+        document.getElementById("guide")?.scrollIntoView({ behavior: "smooth" });
+    }
+</script>
+
+</body>
+</html>

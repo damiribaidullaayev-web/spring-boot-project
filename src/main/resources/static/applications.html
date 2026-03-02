@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Управление заявками</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        button { margin-right: 5px; }
+        #applicationForm { display: none; margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        input, select { margin-bottom: 10px; display: block; padding: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+
+<h2>Управление заявками</h2>
+
+<label>Пользователь:</label>
+<select id="userSelect"></select>
+
+<label>Тип услуги:</label>
+<select id="serviceTypeSelect"></select>
+
+<button onclick="openForm()">Добавить заявку</button>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Пользователь</th>
+        <th>Тип услуги</th>
+        <th>Статус</th>
+        <th>Дата создания</th>
+        <th>Действия</th>
+    </tr>
+    </thead>
+    <tbody id="applicationsTable"></tbody>
+</table>
+
+<div id="applicationForm">
+    <h3 id="formTitle">Новая заявка</h3>
+    <input type="hidden" id="applicationId">
+
+    <label>Пользователь:</label>
+    <select id="formUser"></select>
+
+    <label>Тип услуги:</label>
+    <select id="formServiceType"></select>
+
+    <label>Статус:</label>
+    <select id="formStatus">
+        <option value="NEW">NEW</option>
+        <option value="IN_PROGRESS">IN_PROGRESS</option>
+        <option value="COMPLETED">COMPLETED</option>
+        <option value="REJECTED">REJECTED</option>
+    </select>
+
+    <button onclick="saveApplication()">Сохранить</button>
+    <button onclick="closeForm()">Отмена</button>
+</div>
+
+<script>
+    const baseUrl = '/api';
+    let serviceTypesCache = [];
+    let usersCache = [];
+
+    // ----------------------- Инициализация -----------------------
+    document.addEventListener("DOMContentLoaded", () => {
+        loadServiceTypes();
+        loadUsers();
+        loadApplications();
+    });
+
+    // ----------------------- Загрузка пользователей -----------------------
+    function loadUsers() {
+        fetch(`${baseUrl}/users`)
+            .then(r => r.json())
+            .then(users => {
+                usersCache = users.map(u => ({
+                    userId: u.userId,
+                    fullName: u.fullName
+                }));
+                fillFilterSelects();
+            })
+            .catch(err => console.error("Ошибка загрузки пользователей:", err));
+    }
+
+    // ----------------------- Загрузка типов услуг -----------------------
+    function loadServiceTypes() {
+        fetch(`${baseUrl}/service-types`)
+            .then(r => r.json())
+            .then(types => {
+                serviceTypesCache = types;
+                fillFilterSelects();
+            })
+            .catch(err => console.error("Ошибка загрузки типов услуг:", err));
+    }
+
+    // ----------------------- Загрузка заявок -----------------------
+    function loadApplications() {
+        fetch(`${baseUrl}/applications`)
+            .then(r => r.json())
+            .then(apps => {
+                const tbody = document.getElementById('applicationsTable');
+                tbody.innerHTML = '';
+
+                apps.forEach(a => {
+                    const userName = a.userName || "Не указан";
+                    const serviceName = a.serviceTypeName || "Не указан";
+
+                    tbody.innerHTML += `
+                    <tr>
+                        <td>${a.id}</td>
+                        <td>${userName}</td>
+                        <td>${serviceName}</td>
+                        <td>${a.status}</td>
+                        <td>${new Date(a.createdAt).toLocaleString()}</td>
+                        <td>
+                            <button onclick="editApplication(${a.id})">✎</button>
+                            <button onclick="deleteApplication(${a.id})">✕</button>
+                        </td>
+                    </tr>`;
+                });
+            })
+            .catch(err => console.error("Ошибка загрузки заявок:", err));
+    }
+
+    // ----------------------- Верхние фильтры -----------------------
+    function fillFilterSelects() {
+        const userSelect = document.getElementById('userSelect');
+        const serviceSelect = document.getElementById('serviceTypeSelect');
+        if (!userSelect || !serviceSelect) return;
+
+        // Пользователи
+        userSelect.innerHTML = '<option value="">--Все пользователи--</option>';
+        usersCache.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.userId;
+            opt.textContent = u.fullName;
+            userSelect.appendChild(opt);
+        });
+
+        // Типы услуг
+        serviceSelect.innerHTML = '<option value="">--Все типы услуг--</option>';
+        serviceTypesCache.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.name;
+            serviceSelect.appendChild(opt);
+        });
+    }
+
+    // ----------------------- Форма -----------------------
+    function openForm() {
+        document.getElementById('applicationForm').style.display = 'block';
+        document.getElementById('formTitle').innerText = 'Новая заявка';
+        document.getElementById('applicationId').value = '';
+        document.getElementById('formStatus').value = 'NEW';
+        fillFormSelects();
+    }
+
+    function closeForm() {
+        document.getElementById('applicationForm').style.display = 'none';
+    }
+
+    // ----------------------- Заполнение селектов формы -----------------------
+    function fillFormSelects(selectedUserId = null, selectedServiceTypeId = null) {
+        const userSelect = document.getElementById('formUser');
+        const typeSelect = document.getElementById('formServiceType');
+
+        // Пользователи
+        userSelect.innerHTML = '<option value="">--Выберите пользователя--</option>';
+        usersCache.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.userId;
+            opt.textContent = u.fullName;
+            userSelect.appendChild(opt);
+        });
+        if (selectedUserId) userSelect.value = selectedUserId;
+
+        // Типы услуг
+        typeSelect.innerHTML = '<option value="">--Выберите тип услуги--</option>';
+        serviceTypesCache.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = t.name;
+            typeSelect.appendChild(opt);
+        });
+        if (selectedServiceTypeId) typeSelect.value = selectedServiceTypeId;
+    }
+
+    // ----------------------- Редактирование -----------------------
+    function editApplication(id) {
+        fetch(`${baseUrl}/applications/${id}`)
+            .then(r => r.json())
+            .then(a => {
+                document.getElementById('applicationForm').style.display = 'block';
+                document.getElementById('formTitle').innerText = 'Редактирование';
+                document.getElementById('applicationId').value = a.id;
+                document.getElementById('formStatus').value = a.status || 'NEW';
+                fillFormSelects(a.userId, a.serviceTypeId);
+            })
+            .catch(err => console.error("Ошибка редактирования заявки:", err));
+    }
+
+    // ----------------------- Сохранение -----------------------
+    function saveApplication() {
+        const id = document.getElementById('applicationId').value;
+        const userId = document.getElementById('formUser').value;
+        const serviceTypeId = document.getElementById('formServiceType').value;
+        const status = document.getElementById('formStatus').value;
+
+        if (!userId || !serviceTypeId) {
+            alert("Выберите пользователя и тип услуги!");
+            return;
+        }
+
+        // Используем FormData для совместимости с текущим бэком
+        const data = new FormData();
+        data.append("userId", userId);
+        data.append("serviceTypeId", serviceTypeId);
+        data.append("status", status);
+
+        const method = id ? "PUT" : "POST";
+        const url = id ? `${baseUrl}/applications/${id}` : `${baseUrl}/applications`;
+
+        fetch(url, { method, body: data })
+            .then(r => {
+                if (!r.ok) throw new Error("Ошибка сохранения");
+                closeForm();
+                loadApplications();
+            })
+            .catch(err => alert(err));
+    }
+
+    // ----------------------- Удаление -----------------------
+    function deleteApplication(id) {
+        if (!confirm("Удалить заявку?")) return;
+
+        fetch(`${baseUrl}/applications/${id}`, { method: 'DELETE' })
+            .then(r => {
+                if (!r.ok) throw new Error("Ошибка удаления");
+                loadApplications();
+            })
+            .catch(err => alert(err));
+    }
+</script>
+
+</body>
+</html>

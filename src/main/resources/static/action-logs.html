@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Logs</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4f6f8;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #00b894;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: #00b894;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #019875;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Action Logs</h1>
+
+    <!-- Форма для создания нового лога -->
+    <div class="form-row">
+        <select id="userId">
+            <option value="">--Выберите пользователя--</option>
+        </select>
+        <input type="text" id="actionType" placeholder="Action Type">
+        <input type="text" id="description" placeholder="Description">
+        <button onclick="createLog()">Создать лог</button>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="filter-group">
+        <select id="filterUserId">
+            <option value="">--Фильтр по пользователю--</option>
+        </select>
+        <input type="text" id="filterActionType" placeholder="Фильтр по Action Type">
+        <button onclick="applyFilters()">Применить фильтры</button>
+        <button onclick="loadLogs()">Сбросить фильтры</button>
+    </div>
+
+    <!-- Таблица с логами -->
+    <table id="logsTable">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>User ID</th>
+            <th>User Name</th>
+            <th>Action Type</th>
+            <th>Description</th>
+            <th>Created At</th>
+        </tr>
+        </thead>
+        <tbody>
+        <!-- Логи будут вставляться сюда через JS -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const API_BASE = "/api/logs";
+    const API_USERS = "/api/users";
+
+    // ===================== Загрузка пользователей =====================
+    async function loadUsers() {
+        const response = await fetch(API_USERS);
+        const users = await response.json();
+
+        const userSelect = document.getElementById('userId');
+        const filterUser = document.getElementById('filterUserId');
+
+        users.forEach(u => {
+            const option1 = document.createElement('option');
+            option1.value = u.userId;
+            option1.textContent = u.fullName;
+            userSelect.appendChild(option1);
+
+            const option2 = document.createElement('option');
+            option2.value = u.userId;
+            option2.textContent = u.fullName;
+            filterUser.appendChild(option2);
+        });
+    }
+
+    // ===================== Загрузка логов =====================
+    async function loadLogs() {
+        const response = await fetch(API_BASE);
+        const logs = await response.json();
+        renderTable(logs);
+    }
+
+    // ===================== Применение фильтров =====================
+    async function applyFilters() {
+        const userId = document.getElementById('filterUserId').value;
+        const actionType = document.getElementById('filterActionType').value;
+
+        let url = API_BASE;
+
+        if (userId) {
+            url += `/user/${userId}`;
+        } else if (actionType) {
+            url += `/type/${actionType}`;
+        }
+
+        const response = await fetch(url);
+        const logs = await response.json();
+        renderTable(logs);
+    }
+
+    // ===================== Создание нового лога =====================
+    async function createLog() {
+        const userId = document.getElementById('userId').value;
+        const actionType = document.getElementById('actionType').value;
+        const description = document.getElementById('description').value;
+
+        if (!userId || !actionType) {
+            alert("User и Action Type обязательны!");
+            return;
+        }
+
+        const body = {
+            userId: parseInt(userId),
+            actionType: actionType,
+            description: description
+        };
+
+        const response = await fetch(API_BASE, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
+
+        if (response.ok) {
+            alert("Лог успешно создан!");
+            document.getElementById('actionType').value = '';
+            document.getElementById('description').value = '';
+            loadLogs();
+        } else {
+            alert("Ошибка при создании лога");
+        }
+    }
+
+    // ===================== Отображение таблицы =====================
+    function renderTable(logs) {
+        const tbody = document.querySelector("#logsTable tbody");
+        tbody.innerHTML = "";
+
+        logs.forEach(log => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${log.actionId}</td>
+                <td>${log.userId || "-"}</td>
+                <td>${log.userName || "Неизвестный пользователь"}</td>
+                <td>${log.actionType}</td>
+                <td>${log.description || ""}</td>
+                <td>${new Date(log.createdAt).toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // ===================== Инициализация =====================
+    document.addEventListener("DOMContentLoaded", () => {
+        loadUsers();
+        loadLogs();
+    });
+</script>
+
+</body>
+</html>

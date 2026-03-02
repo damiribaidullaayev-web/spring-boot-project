@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Портал Мемлекеттік қызметтер</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { font-family: 'Poppins', sans-serif; margin: 0; padding: 0; background-color: #f4f6f8; }
+        header { background-color: #00b894; color: white; padding: 20px; text-align: center; }
+        header h1 { margin: 0; font-size: 28px; }
+        header p { margin: 5px 0 0; font-size: 16px; }
+        .container { max-width: 1200px; margin: 20px auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { color: #00b894; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        .form-group label { margin-bottom: 5px; }
+        .form-group input, .form-group select { padding: 10px; border-radius: 6px; border: 1px solid #ccc; }
+        button { padding: 10px 15px; border: none; border-radius: 6px; background-color: #00b894; color: white; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #019875; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background-color: #00b894; color: white; }
+        tr:hover { background-color: #f1f1f1; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Мемлекеттік қызмет көрсету порталы</h1>
+    <p>Азаматтарға өтінішті онлайн тапсыруға мүмкіндік беру</p>
+</header>
+
+<div class="container">
+    <h2>Жаңа өтініш жасау</h2>
+    <div class="form-group">
+        <label for="serviceType">Қызмет түрі</label>
+        <select id="serviceType"></select>
+    </div>
+    <div class="form-group" id="dynamicFields">
+        <!-- Динамические поля для формы будут вставляться сюда -->
+    </div>
+    <button onclick="submitApplication()">Жіберу</button>
+</div>
+
+<div class="container">
+    <h2>Менің өтініштерім</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Қызмет түрі</th>
+            <th>Статус</th>
+            <th>Жасалған уақыт</th>
+        </tr>
+        </thead>
+        <tbody id="applicationsTable">
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const baseUrl = '/api';
+    let serviceTypes = [];
+    let userId = localStorage.getItem("userId");
+
+    if (!userId) {
+        alert("Сначала авторизуйтесь!");
+        throw new Error("User not logged in");
+    }
+
+    async function loadServiceTypes() {
+        const res = await fetch(`${baseUrl}/service-types`);
+        serviceTypes = await res.json();
+
+        const select = document.getElementById('serviceType');
+        select.innerHTML = '<option value="">-- Таңдаңыз --</option>';
+
+        serviceTypes.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t.id;
+            opt.text = t.name;
+            select.appendChild(opt);
+        });
+
+        select.addEventListener('change', renderDynamicFields);
+    }
+
+    async function renderDynamicFields() {
+        const serviceTypeId = document.getElementById('serviceType').value;
+        const container = document.getElementById('dynamicFields');
+        container.innerHTML = '';
+
+        if (!serviceTypeId) return;
+
+        const res = await fetch(`${baseUrl}/service-types/${serviceTypeId}/fields`);
+        const fields = await res.json();
+
+        fields.forEach(f => {
+            const div = document.createElement('div');
+            div.className = 'form-group';
+            div.innerHTML = `
+                <label>${f.label}${f.required ? '*' : ''}</label>
+                <input type="text" id="field_${f.fieldId}" ${f.required ? 'required' : ''}>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    // 🔥 ИСПРАВЛЕННАЯ ФУНКЦИЯ
+    async function submitApplication() {
+        const serviceTypeId = document.getElementById('serviceType').value;
+
+        if (!serviceTypeId) {
+            alert("Қызмет түрін таңдаңыз");
+            return;
+        }
+
+        const res = await fetch(
+            `${baseUrl}/applications?userId=${userId}&serviceTypeId=${serviceTypeId}`,
+            {
+                method: 'POST'
+            }
+        );
+
+        if (res.ok) {
+            alert("Өтініш сәтті жіберілді!");
+            loadApplications();
+        } else {
+            alert("Қате орын алды");
+        }
+    }
+
+    async function loadApplications() {
+        const res = await fetch(`${baseUrl}/applications/user/${userId}`);
+        const applications = await res.json();
+
+        const tbody = document.getElementById('applicationsTable');
+        tbody.innerHTML = '';
+
+        applications.forEach(a => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${a.id}</td>
+                    <td>${a.serviceTypeName}</td>
+                    <td>${a.status}</td>
+                    <td>${new Date(a.createdAt).toLocaleString()}</td>
+                </tr>
+            `;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadServiceTypes();
+        loadApplications();
+    });
+</script>
+
+
+</body>
+</html>

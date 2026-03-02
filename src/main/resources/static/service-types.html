@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Каталог услуг</title>
+    <style>
+        body {
+            font-family: 'Poppins', Arial, sans-serif;
+            background: #f9fafb;
+            padding: 30px;
+            color: #444;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+            border: 1px solid #ececec;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #dfe3e8;
+            background: #ffffff;
+            transition: .2s;
+        }
+
+        input:focus {
+            border-color: #a1b4c4;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(161, 180, 196, 0.25);
+        }
+
+        button {
+            padding: 12px 20px;
+            background-color: #5c80bc;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: opacity .2s, background-color .2s;
+        }
+
+        button:hover {
+            background-color: #4f72a8;
+            opacity: 0.95;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #e6eef7;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 1px solid #d0d7e2;
+        }
+
+        td {
+            background: #ffffff;
+            padding: 12px;
+            border-bottom: 1px solid #f0f2f5;
+            color: #555;
+        }
+
+        tr:hover td {
+            background: #f7f9fc;
+        }
+
+        .delete-btn {
+            background-color: #ff6b6b;
+        }
+
+        .delete-btn:hover {
+            background-color: #ff5252;
+        }
+    </style>
+
+</head>
+<body>
+
+<div class="container">
+    <h2>Каталог госуслуг</h2>
+
+    <form id="serviceForm">
+        <input type="text" id="name" placeholder="Название услуги" required>
+        <input type="text" id="description" placeholder="Описание">
+        <input type="checkbox" id="isActive" checked> Активна
+        <button type="submit">Добавить</button>
+    </form>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Описание</th>
+            <th>Активна</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody id="serviceTableBody">
+        <!-- данные будут вставляться через JS -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const serviceForm = document.getElementById("serviceForm");
+    const serviceTableBody = document.getElementById("serviceTableBody");
+
+    // Загрузка всех услуг
+    async function loadServices() {
+        const res = await fetch("/api/service-types");
+        const data = await res.json();
+        serviceTableBody.innerHTML = "";
+        data.forEach(service => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${service.id}</td>
+                <td>${service.name}</td>
+                <td>${service.description || ""}</td>
+                <td>${service.isActive ? "Да" : "Нет"}</td>
+                <td><button class="delete-btn" onclick="deleteService(${service.id})">Удалить</button></td>
+            `;
+            serviceTableBody.appendChild(row);
+        });
+    }
+
+    // Добавление новой услуги
+    serviceForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const serviceData = {
+            name: document.getElementById("name").value,
+            description: document.getElementById("description").value,
+            isActive: document.getElementById("isActive").checked
+        };
+
+        const res = await fetch("/api/service-types", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(serviceData)
+        });
+
+        if(res.ok) {
+            serviceForm.reset();
+            document.getElementById("isActive").checked = true;
+            loadServices();
+        } else {
+            alert("Ошибка при добавлении услуги");
+        }
+    });
+
+    // Удаление услуги
+    async function deleteService(id) {
+        if(confirm("Удалить эту услугу?")) {
+            const res = await fetch(`/api/service-types/${id}`, { method: "DELETE" });
+            if(res.ok) {
+                loadServices();
+            } else {
+                alert("Ошибка при удалении услуги");
+            }
+        }
+    }
+
+    // Инициализация
+    loadServices();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Значения полей заявки</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f4f4f4; }
+        button { margin-right: 5px; }
+        #afvForm { display: none; margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        input, select { margin-bottom: 10px; display: block; padding: 5px; width: 300px; }
+    </style>
+</head>
+<body>
+
+<h2>Управление значениями полей заявки</h2>
+
+<label>Выберите заявку:</label>
+<select id="applicationSelect"></select>
+
+<label>Выберите тип услуги:</label>
+<select id="serviceTypeSelect"></select>
+
+<button onclick="openForm()">Добавить значение</button>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Поле</th>
+        <th>Значение</th>
+        <th>Действия</th>
+    </tr>
+    </thead>
+    <tbody id="afvTable"></tbody>
+</table>
+
+<div id="afvForm">
+    <h3 id="afvFormTitle">Новое значение</h3>
+    <input type="hidden" id="afvId">
+
+    <label>Выберите поле:</label>
+    <select id="fieldSelect"></select>
+
+    <label>Значение:</label>
+    <input type="text" id="afvValue">
+
+    <button onclick="saveAFV()">Сохранить</button>
+    <button onclick="closeForm()">Отмена</button>
+</div>
+<script>
+    const baseUrl = '/api';
+    let fieldsCache = [];
+
+    // Инициализация
+    document.addEventListener("DOMContentLoaded", () => {
+        loadApplications();
+        loadServiceTypes();
+    });
+
+    // ----------------------- Заявки -----------------------
+    function loadApplications() {
+        fetch(baseUrl + '/applications')
+            .then(r => r.json())
+            .then(apps => {
+                const select = document.getElementById('applicationSelect');
+                select.innerHTML = '<option value="">--Выберите заявку--</option>';
+                apps.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.id;
+                    opt.textContent = `${a.id} - ${a.userName?.trim() ? a.userName : "Неизвестен"}`;
+                    select.appendChild(opt);
+                });
+                // при смене заявки обновляем таблицу значений
+                select.removeEventListener('change', loadAFVTable);
+                select.addEventListener('change', loadAFVTable);
+            })
+            .catch(err => {
+                console.error('Ошибка загрузки заявок:', err);
+                alert('Ошибка загрузки заявок (см. консоль).');
+            });
+    }
+
+    // ----------------------- Типы услуг (для фильтра полей) -----------------------
+    function loadServiceTypes() {
+        fetch(baseUrl + '/service-types')
+            .then(r => r.json())
+            .then(types => {
+                const typeSelect = document.getElementById('serviceTypeSelect');
+                if (!typeSelect) return;
+                typeSelect.innerHTML = '<option value="">--Выберите тип услуги--</option>';
+                types.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = t.name;
+                    typeSelect.appendChild(opt);
+                });
+                typeSelect.removeEventListener('change', loadFields);
+                typeSelect.addEventListener('change', loadFields);
+            })
+            .catch(err => {
+                console.error('Ошибка загрузки типов услуг:', err);
+            });
+    }
+
+    // ----------------------- Поля (по выбранному типу) -----------------------
+    function loadFields() {
+        const typeId = document.getElementById('serviceTypeSelect').value;
+        const select = document.getElementById('fieldSelect');
+        if (!select) return;
+        select.innerHTML = '<option value="">--Выберите поле--</option>';
+        fieldsCache = [];
+
+        if (!typeId) {
+            // не выбран тип — оставляем пустой select (пользователь сначала выбирает тип)
+            return;
+        }
+
+        fetch(`${baseUrl}/service-fields/type/${typeId}`)
+            .then(r => {
+                if (!r.ok) {
+                    return r.text().then(t => { throw new Error(`Ошибка сервера: ${r.status} ${t}`); });
+                }
+                return r.json();
+            })
+            .then(fields => {
+                fieldsCache = fields; // кешируем responses
+                fields.forEach(f => {
+                    // backend у тебя возвращает ServiceFieldResponse — здесь используем те поля, которые есть
+                    const opt = document.createElement('option');
+                    // использую .id и .label — если в ответе другие имена, посмотри в Network (Response)
+                    opt.value = (f.fieldId ?? f.id);      // попытка охватить возможные названия
+                    opt.textContent = (f.label ?? f.name ?? f.labelName ?? `Поле ${opt.value}`);
+                    select.appendChild(opt);
+                });
+            })
+            .catch(err => {
+                console.error('Ошибка загрузки полей:', err);
+                alert('Ошибка загрузки полей (см. консоль).');
+            });
+    }
+
+    // ----------------------- Таблица значений -----------------------
+    function loadAFVTable() {
+        const applicationId = document.getElementById('applicationSelect').value;
+        const tbody = document.getElementById('afvTable');
+        tbody.innerHTML = '';
+
+        if (!applicationId) return;
+
+        const url = `${baseUrl}/field-values/application/${applicationId}`;
+        console.log('GET', url);
+        fetch(url)
+            .then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(`GET field-values failed: ${r.status} ${t}`); });
+                return r.json();
+            })
+            .then(values => {
+                values.forEach(v => {
+                    // определяем отображаемое имя поля по кешу
+                    const fid = v.fieldId ?? v.field_id ?? v.field?.fieldId ?? v.field?.id;
+                    const fieldObj = fieldsCache.find(f => (f.fieldId ?? f.id) === fid);
+                    const fieldName = fieldObj ? (fieldObj.label ?? fieldObj.name) : (`Поле ${fid}`);
+                    tbody.innerHTML += `
+                    <tr>
+                        <td>${v.valueId}</td>
+                        <td>${fieldName}</td>
+                        <td>${v.valueText ?? ''}</td>
+                        <td>
+                            <button onclick="editAFV(${v.valueId})">✎</button>
+                            <button onclick="deleteAFV(${v.valueId})">✕</button>
+                        </td>
+                    </tr>
+                `;
+                });
+            })
+            .catch(err => {
+                console.error('Ошибка загрузки значений полей:', err);
+                alert('Ошибка загрузки значений полей (см. консоль).');
+            });
+    }
+
+    // ----------------------- Форма -----------------------
+    function openForm() {
+        document.getElementById('afvForm').style.display = 'block';
+        document.getElementById('afvFormTitle').innerText = 'Новое значение';
+        document.getElementById('afvId').value = '';
+        document.getElementById('fieldSelect').value = '';
+        document.getElementById('afvValue').value = '';
+    }
+
+    function closeForm() {
+        document.getElementById('afvForm').style.display = 'none';
+    }
+
+    // ----------------------- Редактирование -----------------------
+    function editAFV(id) {
+        const url = `${baseUrl}/field-values/${id}`;
+        console.log('GET', url);
+        fetch(url)
+            .then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(`GET field-value failed: ${r.status} ${t}`); });
+                return r.json();
+            })
+            .then(v => {
+                document.getElementById('afvForm').style.display = 'block';
+                document.getElementById('afvFormTitle').innerText = 'Редактировать значение';
+                document.getElementById('afvId').value = v.valueId;
+                document.getElementById('fieldSelect').value = (v.fieldId ?? v.field_id ?? v.field?.fieldId ?? v.field?.id);
+                document.getElementById('afvValue').value = v.valueText ?? '';
+            })
+            .catch(err => {
+                console.error('Ошибка получения значения для редактирования:', err);
+                alert('Ошибка получения значения (см. консоль).');
+            });
+    }
+
+    // ----------------------- Сохранение -----------------------
+    function saveAFV() {
+        const id = document.getElementById('afvId').value;
+        const applicationId = document.getElementById('applicationSelect').value;
+        const fieldId = document.getElementById('fieldSelect').value;
+        const valueText = document.getElementById('afvValue').value;
+
+        if (!applicationId || !fieldId) {
+            alert("Выберите заявку и поле!");
+            return;
+        }
+
+        const data = {
+            applicationId: Number(applicationId),
+            fieldId: Number(fieldId),
+            valueText: valueText
+        };
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${baseUrl}/field-values/${id}` : `${baseUrl}/field-values`;
+
+        console.log('REQUEST', method, url, data);
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(data)
+        })
+            .then(async r => {
+                const text = await r.text(); // попробуем прочитать тело
+                if (!r.ok) {
+                    console.error('Ошибка от сервера:', r.status, text);
+                    // показываем текст ошибки серверa (часто stacktrace / сообщение)
+                    throw new Error(`Server ${r.status}: ${text}`);
+                }
+                // если тело JSON — попытаемся распарсить, иначе просто лог
+                try { console.log('Response OK:', JSON.parse(text)); } catch(e) { console.log('Response OK (text):', text); }
+                closeForm();
+                loadAFVTable();
+            })
+            .catch(err => {
+                console.error('Ошибка при сохранении AFV:', err);
+                alert('Ошибка сохранения (см. консоль). ' + (err.message || ''));
+            });
+    }
+
+    // ----------------------- Удаление -----------------------
+    function deleteAFV(id) {
+        if (!confirm("Удалить это значение?")) return;
+        const url = `${baseUrl}/field-values/${id}`;
+        console.log('DELETE', url);
+        fetch(url, { method: 'DELETE' })
+            .then(r => {
+                if (!r.ok) return r.text().then(t => { throw new Error(`DELETE failed: ${r.status} ${t}`); });
+                loadAFVTable();
+            })
+            .catch(err => {
+                console.error('Ошибка удаления:', err);
+                alert('Ошибка удаления (см. консоль).');
+            });
+    }
+</script>
+
+</body>
+</html>

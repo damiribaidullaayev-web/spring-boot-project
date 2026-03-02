@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>HALYK_SERVICE — Здравоохранение (LRN)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: linear-gradient(135deg, #1e293b, #020617);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo { font-weight: 600; font-size: 20px; }
+        .nav { display: flex; gap: 12px; align-items: center; }
+        .center-nav { position: absolute; left: 50%; transform: translateX(-50%); }
+        .nav button { background: rgba(255,255,255,0.1); border: none; color: white; padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+        .nav button:hover { background: rgba(255,255,255,0.2); }
+
+        /* ===== PROFILE DROPDOWN ===== */
+        .profile { position: relative; }
+        .profile-btn { background: #6366f1; border: none; border-radius: 50px; padding: 8px 16px; color: white; cursor: pointer; font-weight: 500; }
+        .profile-menu {
+            position: absolute;
+            right: 0;
+            top: 120%;
+            width: 240px;
+            background: white;
+            color: #0f172a;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+            transition: 0.25s;
+            padding: 12px;
+        }
+        .profile-menu.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .profile-card { border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 8px; }
+        .profile-avatar { font-size: 32px; text-align: center; margin-bottom: 6px; }
+        .profile-welcome { text-align: center; margin-bottom: 6px; }
+        .status-line { display: flex; align-items: center; gap: 6px; font-size: 13px; justify-content: center; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .status-dot.waiting { background: #f59e0b; }
+        .status-dot.process { background: #3b82f6; }
+        .status-dot.done { background: #10b981; }
+        .status-dot.reject { background: #ef4444; }
+
+        .profile-links a { display: block; padding: 8px 12px; text-decoration: none; color: inherit; border-radius: 8px; }
+        .profile-links a:hover { background: #f1f5f9; }
+
+        /* ===== CONTAINER ===== */
+        .container { max-width: 1200px; margin: 24px auto; background: white; padding: 24px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+        h2 { color: #00b894; margin-bottom: 16px; }
+
+        /* ===== FORM ===== */
+        .form-group { display: flex; flex-direction: column; margin-bottom: 16px; }
+        .form-group label { margin-bottom: 6px; font-weight: 500; }
+        .form-group input, .form-group select { padding: 10px 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+        button.submit-btn { background: #00b894; color: white; border: none; padding: 12px 16px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+        button.submit-btn:hover { background: #019875; }
+
+        /* ===== TABLE ===== */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; font-size: 14px; }
+        th { background-color: #00b894; color: white; }
+        tr:hover { background-color: #f1f1f1; }
+
+        /* ===== FOOTER ===== */
+        footer { background: #1e293b; color: #ffffff; padding: 40px 24px; font-size: 14px; line-height: 1.6; }
+        .footer-content { display: flex; flex-wrap: wrap; gap: 40px; max-width: 1200px; margin: 0 auto; }
+        .footer-section h3, .footer-section h4 { color: #f1f5f9; margin-bottom: 12px; }
+        .footer-section a { color: #93c5fd; text-decoration: none; }
+        .footer-section a:hover { text-decoration: underline; }
+        .footer-section ul { list-style: none; padding: 0; margin: 0; }
+        .footer-section ul li { margin-bottom: 6px; }
+        .footer-bottom { text-align: center; margin-top: 24px; font-size: 13px; color: #cbd5e1; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">HALYK_SERVICE</div>
+
+    <div class="nav center-nav">
+        <button onclick="location.href='waiting_applications.html'">Мои заявки</button>
+        <button onclick="location.href='profile.html'">Мои данные</button>
+        <button onclick="scrollToGuide()">Как подать заявку</button>
+    </div>
+
+    <div class="nav">
+        <div class="profile">
+            <button class="profile-btn" id="profileBtn"><span id="profileName">Профиль</span></button>
+            <div class="profile-menu" id="profileMenu">
+                <div class="profile-card">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-welcome">Здравствуйте, <b id="welcomeName">Пользователь</b></div>
+                    <div class="status-line">
+                        <span class="status-dot waiting" id="statusDot"></span>
+                        <span id="statusText">Активных заявок нет</span>
+                    </div>
+                </div>
+                <div class="profile-links">
+                    <a href="profile.html">Мой профиль</a>
+                    <a href="waiting_applications.html">Мои заявки</a>
+                    <a href="help.html">Помощь</a>
+                    <a href="#" onclick="logout()" style="color:#ef4444">Выйти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <h2>Создать новую заявку (LRN)</h2>
+    <div class="form-group">
+        <label for="serviceType">Тип услуги</label>
+        <select id="serviceType"><option value="">-- Выберите --</option></select>
+    </div>
+    <div id="dynamicFields"></div>
+    <button class="submit-btn" onclick="submitApplication()">Отправить заявку</button>
+</div>
+
+<div class="container">
+    <h2>Мои заявки (LRN)</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Тип услуги</th>
+            <th>Статус</th>
+            <th>Дата создания</th>
+        </tr>
+        </thead>
+        <tbody id="applicationsTable"></tbody>
+    </table>
+</div>
+
+<footer>
+    <div class="footer-content">
+        <div class="footer-section">
+            <h3>Единый портал государственных услуг</h3>
+            <p>Официальный ресурс для получения госуслуг онлайн в Казахстане.</p>
+        </div>
+        <div class="footer-section">
+            <h4>Полезные ссылки</h4>
+            <ul>
+                <li><a href="https://egov.kz" target="_blank">eGov.kz — портал услуг</a></li>
+                <li><a href="https://service.egov.kz" target="_blank">Сервисы госуслуг</a></li>
+            </ul>
+        </div>
+        <div class="footer-section">
+            <h4>Контакты</h4>
+            <p>Горячая линия: +7 (7172) 74‑74‑74</p>
+            <p>Email: support@egov.kz</p>
+        </div>
+    </div>
+    <div class="footer-bottom">© 2025 Правительство Республики Казахстан. Все права защищены.</div>
+</footer>
+
+<script>
+    const baseUrl = '/api';
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) { alert("Сначала авторизуйтесь!"); throw new Error("User not logged in"); }
+
+    // ===== PROFILE DROPDOWN =====
+    document.getElementById("profileBtn").addEventListener("click", e => {
+        e.stopPropagation();
+        document.getElementById("profileMenu").classList.toggle("show");
+    });
+    document.addEventListener("click", () => document.getElementById("profileMenu").classList.remove("show"));
+    document.getElementById("profileName").innerText = localStorage.getItem("fullName") || "Пользователь";
+    document.getElementById("welcomeName").innerText = localStorage.getItem("fullName") || "Пользователь";
+
+    function logout() { localStorage.clear(); location.href = "index.html"; }
+    function scrollToGuide() { document.getElementById("guide")?.scrollIntoView({ behavior: "smooth" }); }
+
+    // ===== LOAD EMS TYPES =====
+    let emsServiceTypes = [];
+    async function loadServiceTypes() {
+        try {
+            const res = await fetch(`${baseUrl}/service-types`);
+            const types = await res.json();
+            emsServiceTypes = types.filter(t => t.name.includes("(LRN)"));
+            const select = document.getElementById('serviceType');
+            select.innerHTML = '';
+            emsServiceTypes.forEach(t => select.appendChild(new Option(t.name, t.id)));
+            select.value = emsServiceTypes[0]?.id || '';
+            select.addEventListener('change', renderDynamicFields);
+            renderDynamicFields();
+        } catch(e) { console.error(e); alert("Ошибка загрузки типов услуг"); }
+    }
+
+    // ===== DYNAMIC FIELDS =====
+    async function renderDynamicFields() {
+        const serviceTypeId = document.getElementById('serviceType').value;
+        const container = document.getElementById('dynamicFields');
+        container.innerHTML = '';
+        if(!serviceTypeId) return;
+        try {
+            const res = await fetch(`${baseUrl}/service-fields/type/${serviceTypeId}`);
+            const fields = await res.json();
+            fields.forEach(f => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `<label>${f.label}${f.required ? '*' : ''}</label>
+                                 <input type="text" id="field_${f.id}" ${f.required ? 'required' : ''}>`;
+                container.appendChild(div);
+            });
+        } catch(e) { console.error(e); alert("Ошибка загрузки полей"); }
+    }
+
+    // ===== SUBMIT APPLICATION =====
+    async function submitApplication() {
+        const serviceTypeId = document.getElementById('serviceType').value;
+        if(!serviceTypeId) { alert("Выберите услугу"); return; }
+        const dynamicFields = document.querySelectorAll('#dynamicFields input');
+        const formData = new FormData();
+        formData.append("userId", userId);
+        formData.append("serviceTypeId", serviceTypeId);
+        formData.append("status", "NEW");
+        dynamicFields.forEach(input => formData.append(`field_${input.id.replace('field_', '')}`, input.value));
+        try {
+            const res = await fetch(`${baseUrl}/applications`, { method: 'POST', body: formData });
+            if(!res.ok) throw new Error("Ошибка отправки заявки");
+            alert("Заявка отправлена!");
+            loadApplications();
+            loadHeaderStatus();
+        } catch(e) { console.error(e); alert(e.message); }
+    }
+
+    // ===== LOAD USER APPLICATIONS =====
+    async function loadApplications() {
+        try {
+            const res = await fetch(`${baseUrl}/applications`);
+            const apps = await res.json();
+            const tbody = document.getElementById('applicationsTable');
+            tbody.innerHTML = '';
+            apps.filter(a => a.userId == userId && a.serviceTypeName?.includes("(LRN)"))
+                .forEach(a => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${a.id}</td>
+                                    <td>${a.serviceTypeName}</td>
+                                    <td>${a.status}</td>
+                                    <td>${new Date(a.createdAt).toLocaleString()}</td>`;
+                    tbody.appendChild(tr);
+                });
+        } catch(e) { console.error(e); alert("Ошибка загрузки заявок"); }
+    }
+
+    // ===== HEADER STATUS =====
+    async function loadHeaderStatus() {
+        const statusText = document.getElementById("statusText");
+        const statusDot = document.getElementById("statusDot");
+        statusDot.className = "status-dot waiting";
+        statusText.innerText = "Активных заявок нет";
+
+        try {
+            const res = await fetch(`${baseUrl}/applications`);
+            const apps = await res.json();
+            const active = apps.find(a => a.userId==userId && (a.status=='NEW'||a.status=='IN_PROGRESS'));
+            if(active) {
+                statusText.innerText = active.status=='NEW' ? 'Новая заявка' :
+                    active.status=='IN_PROGRESS' ? 'В обработке' :
+                        active.status=='COMPLETED' ? 'Завершено' :
+                            active.status=='REJECTED' ? 'Отклонено' : 'Активных заявок нет';
+                statusDot.className = `status-dot ${active.status=='NEW'?'waiting':active.status=='IN_PROGRESS'?'process':active.status=='COMPLETED'?'done':'reject'}`;
+            }
+        } catch(e){ console.error(e); }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadServiceTypes();
+        loadApplications();
+        loadHeaderStatus();
+    });
+</script>
+
+</body>
+</html>
